@@ -51,7 +51,7 @@ say "Hailo-10H: building and installing the PCIe driver via DKMS"
 # the ../../../../common/include path bug that ../hailo8/setup.sh works around,
 # are gone. What it ships instead is linux/pcie/dkms.conf.in, which builds from
 # the repository root, so the whole checkout goes to /usr/src.
-if dkms status "$DKMS_NAME/$VERSION" | grep -q .; then
+if [[ -n "$(dkms status "$DKMS_NAME/$VERSION")" ]]; then
   info "removing the existing $DKMS_NAME/$VERSION registration first"
   dkms remove "$DKMS_NAME/$VERSION" --all
 fi

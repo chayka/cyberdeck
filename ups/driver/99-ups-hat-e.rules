@@ -25,5 +25,14 @@
 # autoloads the module itself; there is nothing to add to /etc/modules-load.d.
 # If the board at 0x2d is not a UPS HAT the driver's ID-register check fails the
 # probe with -ENODEV and the client is simply left unbound.
+#
+# The TEST guard makes the rule idempotent. The adapter's 'add' event is seen
+# twice on every boot — once as the kernel emits it, once more when
+# systemd-udev-trigger replays 'add' for everything at coldplug — and
+# install-driver.sh replays it a third time. Without the guard the second write
+# to new_device fails with EBUSY ("Failed to register i2c client ups-hat-e at
+# 0x2d (-16)"): harmless, the first client is already bound, but it reads like a
+# fault. %n is the adapter number, so "%n-002d" is the client's directory under
+# the adapter's syspath, present once the client exists.
 
-ACTION=="add", SUBSYSTEM=="i2c", ENV{OF_ALIAS_0}=="i2c1", ATTR{new_device}="ups-hat-e 0x2d"
+ACTION=="add", SUBSYSTEM=="i2c", ENV{OF_ALIAS_0}=="i2c1", TEST!="%n-002d", ATTR{new_device}="ups-hat-e 0x2d"

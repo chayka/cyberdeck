@@ -42,7 +42,7 @@ if [[ "${1:-}" == "--uninstall" ]]; then
   udevadm control --reload-rules
   remove_i2c_client
   modprobe -r "${NAME//-/_}" 2>/dev/null || true
-  if dkms status -m "$NAME" -v "$VERSION" 2>/dev/null | grep -q .; then
+  if [[ -n "$(dkms status -m "$NAME" -v "$VERSION" 2>/dev/null)" ]]; then
     dkms remove -m "$NAME" -v "$VERSION" --all
   fi
   rm -rf "$SRC"
@@ -62,7 +62,7 @@ apt_install dkms build-essential linux-headers-raspi
 say "UPS HAT (E) driver: staging source at $SRC"
 # A previous DKMS registration has to go before the source is replaced, or dkms
 # ends up with a build tree that no longer matches what it recorded.
-if dkms status -m "$NAME" -v "$VERSION" 2>/dev/null | grep -q .; then
+if [[ -n "$(dkms status -m "$NAME" -v "$VERSION" 2>/dev/null)" ]]; then
   info "removing the previously installed version"
   dkms remove -m "$NAME" -v "$VERSION" --all || true
 fi
