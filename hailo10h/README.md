@@ -124,6 +124,13 @@ the board. `setup.sh` adds `dtoverlay=pciex1-compat-pi5,no-mip` to
 Until you reboot, `setup.sh` stops at that point and says so. The Hailo-8 never
 hit this, since it had the slot to itself.
 
+**Loaded too early: `Failed with error -2 to write file .../customer_certificate.bin`.**
+Once DKMS has built the driver, dracut packs it into the next initramfs, without
+the firmware. It then probes before `/` is mounted, fails, and isn't retried, so
+`/dev/h1x-0` is missing until the module is reloaded. `setup.sh` installs
+`/etc/dracut.conf.d/50-hailo10h.conf`, which omits the driver from every image
+dracut builds, including those for kernels that arrive by unattended upgrade.
+
 **The headers package can bring a new kernel.** `linux-headers-raspi` pulls
 `linux-image-raspi` along, so `setup.sh`'s apt step can install a newer kernel.
 DKMS builds a module for a new kernel only if the module was registered before

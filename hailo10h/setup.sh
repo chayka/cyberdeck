@@ -35,6 +35,13 @@ if [[ ! -d "$DRIVER_SRC" || ! -f "$FW_SRC/customer_certificate.bin" ]]; then
   exit 1
 fi
 
+say "Hailo-10H: keeping the driver out of the initramfs"
+# Before the DKMS step and any later kernel, since dracut reads this on every
+# build. Without it the driver probes before / is mounted and fails with -2.
+DRACUT_CONF=/etc/dracut.conf.d/50-hailo10h.conf
+install -D -m 644 "$HAILO_DIR/dracut-hailo10h.conf" "$DRACUT_CONF"
+info "installed $DRACUT_CONF"
+
 say "Hailo-10H: installing accelerator firmware"
 # The driver requests these as hailo/hailo10h/<name>, in boot stages, and picks
 # the device tree by SKU: u-boot-<sku>.dtb.signed, or u-boot-default.dtb.signed,
@@ -82,6 +89,13 @@ for kdir in /lib/modules/*/build; do
     warn "build for $kver failed -- see /var/lib/dkms/$DKMS_NAME/$VERSION/build/make.log"
   fi
 done
+
+# An image built before the rule above still carries the driver.
+INITRD="$(readlink -f /boot/initrd.img)"
+if lsinitramfs "$INITRD" | grep "/$DKMS_NAME\.ko" >/dev/null; then
+  info "rebuilding $INITRD without $DKMS_NAME"
+  update-initramfs -u -k "${INITRD##*/initrd.img-}"
+fi
 
 say "Hailo-10H: device node permissions"
 # Same policy as ../hailo8/setup.sh -- 0660, a logind uaccess ACL for the active
