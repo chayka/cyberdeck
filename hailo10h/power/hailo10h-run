@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Run a command with the Hailo-10H awake; it sleeps again when the command ends.
+#
+#   hailo10h-run hailortcli fw-control identify
+#
+# `exec` keeps this PID, which is what hailo10h-hold@<pid>.service waits for.
+
+set -euo pipefail
+[[ $# -gt 0 ]] || { echo "usage: hailo10h-run <command> [args...]" >&2; exit 2; }
+systemctl start "hailo10h-hold@$$.service"
+exec "$@"

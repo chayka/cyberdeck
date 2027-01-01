@@ -1,0 +1,10 @@
+# hailo-ollama can't take over a socket from systemd, so this proxy does, and
+# passes connections to the real server. Its idle exit lets everything else stop.
+[Unit]
+Description=Hailo-Ollama on-demand proxy
+Requires=hailo-ollama-server.service hailo-ollama.socket
+After=hailo-ollama-server.service hailo-ollama.socket
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=10min 127.0.0.1:8001
+DynamicUser=yes

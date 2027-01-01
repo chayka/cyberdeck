@@ -35,7 +35,7 @@ sudo bash install-hailort.sh # replaces HailoRT 4.24 in /usr/local
 hailortcli fw-control identify
 bash build-ollama.sh         # as your user
 sudo bash install-ollama.sh
-bash run-ollama.sh           # serves on 127.0.0.1:8000
+bash run-ollama.sh           # serves on 127.0.0.1:8000, or see "Asleep until needed"
 ```
 
 `pkexec bash …` works in place of `sudo bash …` (the scripts resolve the real
@@ -164,6 +164,42 @@ online.
 Limits, per upstream: LLMs only (no VLMs or image generation), one connection
 with one pending request at a time, no LoRA, no Ollama CLI. Tool calling works on
 models whose chat template declares it.
+
+## Asleep until needed (optional)
+
+The chip boots its own Linux as soon as the driver loads, and keeps it running
+whether or not anything uses it. `power/` changes that: the chip stays asleep,
+including at boot, and wakes on demand.
+
+```bash
+sudo bash power/install-power.sh    # the only step that needs a password
+bash power/install-indicator.sh     # as your user: top-bar control
+```
+
+Both take `--uninstall`. Stop `run-ollama.sh` first and don't use it afterwards:
+systemd now owns port 8000.
+
+- **hailo-ollama** starts on the first request to `127.0.0.1:8000`, which
+  therefore takes longer, and stops 10 minutes after the last one.
+- **Anything else** that uses the chip goes through `hailo10h-run`, for example
+  `hailo10h-run hailortcli fw-control identify`. Without it there is no
+  `/dev/h1x-0` while the chip sleeps.
+- **The top bar** shows `AI` while asleep and `AI 58°` while awake. Its menu can
+  keep the chip awake or send it to sleep.
+
+`hailo10h-power.service` is active while the chip is awake. Whatever needs the
+chip requires that unit, and `StopWhenUnneeded` puts it to sleep after the last
+user. A polkit rule lets members of the `hailo` group do this without a password,
+and nothing more.
+
+**Sleeping takes a reset.** Unloading the driver leaves the chip's Linux running,
+so `hailo10h-power` follows it with a PCIe function-level reset, which drops the
+chip back to its bootloader. It allows only that reset: the kernel's fallback
+resets the PCIe link as well.
+
+**Airflow matters more than sleep for temperature.** In one 20-minute test the
+idle chip stayed at about 49 °C for 8 minutes after waking, no warmer than when it
+woke. With the vent next to it blocked, it had been around 60 °C.
 
 ## Bandwidth
 

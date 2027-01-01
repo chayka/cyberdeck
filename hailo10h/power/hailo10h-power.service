@@ -1,0 +1,12 @@
+# Active means awake. Nothing starts this directly: the units that need the chip
+# require it, and it stops, putting the chip to sleep, when the last one is gone.
+[Unit]
+Description=Hailo-10H awake
+StopWhenUnneeded=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/hailo10h-power wake
+ExecStop=/usr/local/sbin/hailo10h-power sleep
+TimeoutStartSec=60

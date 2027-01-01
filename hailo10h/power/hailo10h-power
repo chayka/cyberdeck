@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Put the Hailo-10H to sleep, or wake it. Root only: called by hailo10h-power.service.
+#
+# The chip runs its own Linux from the moment the driver loads, and unloading the
+# driver doesn't stop it. A function-level reset does: it drops back to its
+# bootloader, and loading the driver sends the firmware again.
+
+set -euo pipefail
+
+MODULE=hailo1x_pci
+NODE=/dev/h1x-0
+
+# By ID, not address: the address depends on what else is on the PCIe switch.
+find_device() {
+  local device
+  for device in /sys/bus/pci/devices/*; do
+    [[ "$(<"$device/vendor")$(<"$device/device")" == 0x1e600x45c4 ]] || continue
+    echo "$device"
+    return
+  done
+  echo "Hailo-10H is not on the PCIe bus; it needs a power-off to come back" >&2
+  return 1
+}
+
+load_driver() {
+  modprobe "$MODULE"
+  for _ in {1..50}; do
+    [[ -e "$NODE" ]] && return
+    sleep 0.2
+  done
+  return 1
+}
+
+# Only the function-level reset: the kernel's fallback resets the PCIe link too.
+reset_chip() {
+  local device methods status=0
+  device="$(find_device)"
+  methods="$(<"$device/reset_method")"
+  echo flr > "$device/reset_method"
+  echo 1 > "$device/reset" || status=1
+  echo "$methods" > "$device/reset_method"
+  return "$status"
+}
+
+# Retries, because a temperature reading may have the chip open for a moment. If
+# something really is using it, this fails and leaves it awake.
+sleep_chip() {
+  for _ in {1..5}; do
+    modprobe -r "$MODULE" && break
+    sleep 1
+  done
+  [[ ! -d "/sys/module/$MODULE" ]] || return 1
+  reset_chip
+}
+
+wake_chip() {
+  find_device >/dev/null
+  load_driver && return
+  echo "no $NODE after loading the driver; resetting the chip and retrying" >&2
+  sleep_chip
+  load_driver
+}
+
+case "${1:-}" in
+  sleep) sleep_chip ;;
+  wake) wake_chip ;;
+  *) echo "usage: $0 sleep|wake" >&2; exit 2 ;;
+esac

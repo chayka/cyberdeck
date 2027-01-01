@@ -1,0 +1,9 @@
+# The public address. The first connection starts hailo-ollama.service (the proxy).
+[Unit]
+Description=Hailo-Ollama, started on demand
+
+[Socket]
+ListenStream=127.0.0.1:8000
+
+[Install]
+WantedBy=sockets.target

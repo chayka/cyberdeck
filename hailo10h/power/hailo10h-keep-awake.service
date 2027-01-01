@@ -1,0 +1,10 @@
+# The indicator's "Keep awake" switch. Lasts until it is stopped, or a reboot.
+[Unit]
+Description=Hailo-10H kept awake by hand
+Requires=hailo10h-power.service
+After=hailo10h-power.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/true

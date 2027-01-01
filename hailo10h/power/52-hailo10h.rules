@@ -1,0 +1,13 @@
+// Members of 'hailo' may wake the Hailo-10H and let it sleep without a password.
+polkit.addRule(function(action, subject) {
+  if (action.id != "org.freedesktop.systemd1.manage-units" || !subject.isInGroup("hailo")) {
+    return polkit.Result.NOT_HANDLED;
+  }
+  var call = action.lookup("verb") + " " + action.lookup("unit");
+  if (/^start hailo10h-hold@[0-9]+\.service$/.test(call) ||
+      /^(start|stop) hailo10h-keep-awake\.service$/.test(call) ||
+      call == "stop hailo-ollama.service") {
+    return polkit.Result.YES;
+  }
+  return polkit.Result.NOT_HANDLED;
+});

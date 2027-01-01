@@ -35,6 +35,7 @@ camera/            Camera Module 3: libcamera / rpicam-apps / Picamera2
 keyboard/          NuPhy Air60 V2: Bluetooth battery level in the top bar
 hailo8/            Hailo-8 AI HAT+: PCIe driver + HailoRT 4.24
 hailo10h/          Hailo-10H on the Seeed M.2 HAT: driver, HailoRT 5.5, hailo-ollama
+hailo10h/power/    keeps the Hailo-10H asleep until needed, with a top-bar control
 ```
 
 ## Install

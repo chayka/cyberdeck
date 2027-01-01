@@ -1,0 +1,10 @@
+# Keeps the chip awake for as long as process %i lives. Started by hailo10h-run.
+[Unit]
+Description=Hailo-10H held awake by process %i
+Requires=hailo10h-power.service
+After=hailo10h-power.service
+CollectMode=inactive-or-failed
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/waitpid --exited %i

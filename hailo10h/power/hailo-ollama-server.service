@@ -1,0 +1,19 @@
+[Unit]
+Description=Hailo-Ollama server
+Requires=hailo10h-power.service
+After=hailo10h-power.service
+StopWhenUnneeded=yes
+
+[Service]
+# install-power.sh fills in the user: models are in their ~/.local/share/hailo-ollama.
+User=@USER@
+SupplementaryGroups=hailo
+# HailoRT writes hailort.log into the working directory.
+WorkingDirectory=@HOME@/.hailo/hailort
+Environment=OLLAMA_HOST=127.0.0.1:8001
+ExecStart=/usr/local/bin/hailo-ollama
+# The proxy connects as soon as this unit is up, so wait until the server answers.
+ExecStartPost=/usr/bin/curl -sf --retry 60 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8001/api/version
+# It doesn't react to SIGTERM promptly.
+KillSignal=SIGINT
+TimeoutStopSec=20
